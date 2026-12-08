@@ -129,9 +129,11 @@ ord_genes |>
 ## DESeq2: ring against the systemic methods
 
 Raw counts in, DESeq2 does its own normalisation. The cross-tab above showed
-the batch is balanced (13/13 ring, 34/33 systemic), so batch stays out; but
-STI is lopsided (17 of 26 ring vs 31 of 67 systemic), so the design adjusts
-for BV, pH and STI — the things an observational comparison must control for.
+the batch is balanced (13/13 ring, 34/33 systemic), but batch B1 ran about
+2M reads deeper than B2, so the design also adjusts for `rnaseq_batch` (the
+sequencing run). STI is lopsided (17 of 26 ring vs 31 of 67 systemic), so the
+design adjusts for BV, pH and STI too — the things an observational comparison
+must control for.
 
 ```{r}
 dds <- DESeqDataSetFromMatrix(
@@ -142,8 +144,9 @@ dds <- DESeqDataSetFromMatrix(
            # continuous variable and warns about it. For two values the model
            # is identical either way, but we say what we mean: a factor.
            any_sti = factor(any_sti),
+           rnaseq_batch = factor(rnaseq_batch),
            systemic = factor(systemic, levels = c("systemic", "ring"))),
-  design = ~ bv + ph + any_sti + systemic
+  design = ~ bv + ph + any_sti + rnaseq_batch + systemic
 )
 
 # poscounts size factors: the table has zeros, and the default geometric-mean
@@ -172,7 +175,9 @@ res_df |>
   summarise(tested   = sum(!is.na(pvalue)),
             raw_p05  = sum(pvalue < 0.05, na.rm = TRUE),
             padj_05  = sum(padj  < 0.05, na.rm = TRUE),
-            padj_10  = sum(padj  < 0.10, na.rm = TRUE))
+            padj_10  = sum(padj  < 0.10, na.rm = TRUE),
+            up_05    = sum(padj < 0.05 & log2FoldChange > 0, na.rm = TRUE),
+            down_05  = sum(padj < 0.05 & log2FoldChange < 0, na.rm = TRUE))
 
 # With ~14,000 genes tested, 5% of 14,000 noise p-values is ~700 — that is why
 # only padj counts, and why a raw-p histogram should be flat-ish with a spike
@@ -273,28 +278,30 @@ r1 |>
 
 ## Interpretation
 
-- **116 genes differ at padj < 0.05: 72 higher in the ring, 44 lower.**
-  The headline is BPIFA1, a secreted innate-immunity protein of mucosal
-  epithelium, ~64-fold higher in the ring (padj = 2×10⁻¹¹). Other up genes
-  include SERPINA11 and CHGA; down genes include TGM3 and KPRP, both
-  keratinocyte/epithelial structural proteins. The mix reads as epithelial
-  barrier and secretory biology, which is exactly the tissue the ring
-  touches.
+- **93 genes differ at padj < 0.05 (53 higher in the ring, 40 lower)**, with
+  the batch term in the model. The headline is BPIFA1, a secreted
+  innate-immunity protein of mucosal epithelium, about 65-fold higher in the
+  ring (log2 fold change 6.03, padj = 3.6×10⁻¹¹). Other up genes include
+  SERPINA11 and CHGA; down genes include TGM3 and KPRP, both
+  keratinocyte/epithelial structural proteins.
+- **The up list is not only barrier biology.** It also contains KIF2C,
+  CHEK1 and RNASEH2A, which are cell-division genes. So "the ring changes the
+  epithelial barrier" is one reading, not the only one. Thursday's enrichment
+  step is what tests which reading the list supports.
 - **The covariates matter: the bare design calls 227 genes, the adjusted
-  one 116.** Nearly half the unadjusted list was BV, pH or STI talking —
-  and STI is genuinely lopsided here (17/26 ring vs 31/67 systemic), so
-  without adjustment we would have presented a method effect that is partly
-  a who-chose-what effect.
+  one 93.** More than half of the unadjusted list was BV, pH, STI or batch
+  talking. STI is lopsided here (17/26 ring vs 31/67 systemic), so without
+  adjustment we would have presented a method effect that is partly a
+  who-chose-what effect.
 - **The signal is real, not mass noise.** The raw-p histogram has a spike
-  near zero over a flat background; 1,445 raw p < 0.05 is about double the
-  ~700 the null would produce across 13,707 tests.
+  near zero over a flat background: 1,412 raw p < 0.05, against about 685
+  (5% of 13,696 tests) expected if nothing differed. That is about double.
 - **What we do not believe about our own result:** 26 ring samples is a
-  small group for a whole-transcriptome contrast, and DESeq2 flagged 6
-  outlier genes — BPIFA1's huge fold change should be shown as a boxplot
+  small group for a whole-transcriptome contrast, and DESeq2 flagged 17 genes
+  for outlier counts. BPIFA1's large fold change should be shown as a boxplot
   (it is, below the volcano) and not just claimed. Fold changes beyond
   BPIFA1 and SERPINA11 are modest. And "the ring touches the tissue" is a
-  story we brought to the data, not one the data proved; Thursday's
-  enrichment step is what tests it properly.
+  story we brought to the data, not one the data proved.
 
 ## Choices made
 
@@ -310,12 +317,13 @@ r1 |>
 - **`poscounts` size factors** because the table has many zeros;
   alternative was the default geometric-mean estimator, which drops any gene
   with a zero from the factor and shifts the normalisation.
-- **Covariates in the design** (`bv`, `ph`, `any_sti`) because the arms were
+- **Covariates in the design** (`bv`, `ph`, `any_sti`, `rnaseq_batch`) because the arms were
   not randomised — STI especially is lopsided (17/26 ring vs 31/67 systemic);
   alternative was the bare `~ systemic` run, which we keep side by side so the
-  cost of adjustment is visible. Batch was cross-tabulated against the group,
-  found balanced, and left out; alternative was to include it anyway, which
-  costs a degree of freedom for nothing.
+  cost of adjustment is visible. **Batch (`rnaseq_batch`) kept in the design**:
+  the cross-tab is balanced, but batch B1 ran about 2M reads deeper than B2,
+  so it can shift gene counts; alternative was leaving it out, which gives
+  116 genes instead of 93 (the group's QC decision says keep it).
 - **Adjusted p-value threshold 0.05** on ~14,000 tests; alternative was
   raw p < 0.05, which would call ~700 pure-noise genes significant.
 - **Positive fold change means higher in the ring**; alternative was the

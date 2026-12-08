@@ -67,7 +67,7 @@ and delete the rest.
 | What | Rule we used | Why | Alternative not taken |
 |---|---|---|---|
 | Species for ordination/PERMANOVA | present in ≥10 of 93 samples (62 species) | single-sample species add noise to every distance | all-zero-only drop (134 species) |
-| Genes for DESeq2 | ≥10 reads in ≥24 of 93 samples (14,226 → 13,713 kept; 13,707 tested) | dispersion can't be estimated for near-empty genes | no filter |
+| Genes for DESeq2 | ≥10 reads in ≥24 of 93 samples (14,226 → 13,713 kept; 13,696 tested) | dispersion can't be estimated for near-empty genes | no filter |
 | Samples dropped | none at QC stage; B018/B029 excluded from cytokine analyses only | all-or-nothing missing cytokines, not a sequencing failure | dropping them everywhere |
 | Group definition | `arm` from the **metadata**, tested on count tables | never define and test on the same table | deriving groups from a count table |
 | Counts into DESeq2 | raw counts, `poscounts` size factors | DESeq2 normalises itself; many zeros break the default estimator | CPM/logged input |
@@ -85,11 +85,9 @@ The group promised one shared QC rule. Open items from the merged QC doc:
    the slide.
 3. **B018/B029** — confirm "drop from cytokine analyses only" if any pair
    analyses cytokines; otherwise note it and move on.
-4. **`rnaseq_batch` in DESeq2 designs** — the merged QC doc says yes (B1 ran
-   ~2M reads deeper) but our host-gene report left it out because the
-   cross-tab was balanced. **This is a real conflict — see §4.** Our
-   proposal: re-render the gene analysis with `+ rnaseq_batch` in the design
-   and check the 116 genes survive.
+4. **`rnaseq_batch` in DESeq2 designs** — **decided: yes.** B1 ran ~2M reads
+   deeper than B2, so the host-gene model now includes batch. The gene count
+   changed from 116 to 93 as a result; see §4.
 :::
 
 # 3. Sub-question 1 — community composition
@@ -124,36 +122,27 @@ name of the person who read it.
 
 # 4. Sub-question 2 — host gene expression
 
-**What we found:** **116 genes differ between ring and systemic at adjusted
-p < 0.05** (72 higher in ring, 44 lower). Headline gene: **BPIFA1**, a
-secreted innate-immunity protein of mucosal epithelium, ~64-fold higher in
-the ring (padj = 2×10⁻¹¹); down genes include the epithelial structural
-proteins TGM3 and KPRP. The raw-p histogram spikes near zero over a flat
-background, so the signal is not mass noise.
+**What we found:** **93 genes differ between ring and systemic at adjusted
+p < 0.05** (53 higher in ring, 40 lower), with BV, pH, STI and sequencing
+batch in the model. Headline gene: **BPIFA1**, a secreted innate-immunity
+protein of mucosal epithelium, about 65-fold higher in the ring
+(padj = 3.6×10⁻¹¹); down genes include the epithelial structural proteins TGM3
+and KPRP. The up list also includes cell-division genes (KIF2C, CHEK1), so
+the barrier story is not the only reading. The raw-p histogram spikes near
+zero over a flat background, so the signal is not mass noise.
 
 **The covariates matter:** the unadjusted design calls 227 genes, the
-adjusted one 116 — nearly half the raw list was BV/pH/STI talking (STI is
-17/26 in ring vs 31/67 systemic).
+adjusted one 93 — more than half the raw list was BV/pH/STI/batch talking
+(STI is 17/26 in ring vs 31/67 systemic).
 
 ![Volcano plot of ring vs systemic gene expression with the top six adjusted-p genes shown as boxplots below.](figures/volcano-ring-vs-systemic.png)
 
-::: callout-warning
-## NEEDS YOUR DECISION (this pair, NoteT1)
-
-**Batch conflict to settle.** The merged QC document recommends keeping
-`rnaseq_batch` in every DESeq2 design (B1 ran deeper); our report left it
-out because the batch × group cross-tab was balanced. Two options:
-
-1. Keep the current adjusted model (`~ bv + ph + any_sti + systemic`) and
-   argue balance makes batch unnecessary — cite the cross-tab.
-2. Re-render with `~ bv + ph + any_sti + rnaseq_batch + systemic` and
-   report whether the 116 genes hold. *(Our recommendation — it costs one
-   degree of freedom and pre-empts the audience's obvious question.)*
-
-Say which, and we add the re-run here. Source to have actually read:
-the DESeq2 paper (Love, Huber & Anders 2014, Genome Biology) — at least the
-size-factor and design sections.
-:::
+**Batch, decided.** The cross-tab is balanced, but B1 ran about 2M reads
+deeper, so the model is now `~ bv + ph + any_sti + rnaseq_batch + systemic`.
+Compared with the earlier model that left batch out (116 genes), 86 genes are
+shared, 30 dropped out and 7 are new. BPIFA1 survives in both. Source to have
+actually read: the DESeq2 paper (Love, Huber & Anders 2014, Genome Biology),
+at least the size-factor and design sections.
 
 # 5. The answer, as plainly as the data allow
 
@@ -167,7 +156,7 @@ Draft, based on what the data support:
 > systemic), and we can rule out only a *large* method effect with 93
 > women. Bacterial vaginosis, not the method, dominated composition
 > (R² = 14%, p = 0.001). Host gene expression did differ between ring and
-> systemic users (116 genes, adjusted p < 0.05), led by the epithelial
+> systemic users (93 genes, adjusted p < 0.05), led by the epithelial
 > innate-immunity protein BPIFA1 — consistent with a local effect of the
 > ring on cervical tissue, though the comparison is observational.**
 :::
@@ -181,7 +170,7 @@ Draft, based on what the data support:
   our adjusted model may not have removed it completely — BV was adjusted as
   three levels, and 3 people sit in "intermediate".
 - **26 ring samples is a small group** for a whole-transcriptome contrast.
-  DESeq2 flagged 6 outlier genes; BPIFA1's ~64-fold change rests on few
+  DESeq2 flagged 17 genes for outlier counts; BPIFA1's ~65-fold change rests on few
   samples and should be believed as a boxplot, not a number.
 - **Nobody was randomised.** Women chose their method. Any arm difference —
   including the gene one — is an association, and who chooses which method
@@ -192,8 +181,9 @@ Draft, based on what the data support:
   not a finding.
 - **Compositional data.** "Relative abundance dropped" is not "there was
   less of it"; our CLR second opinion limits but does not remove this.
-- **Batch depth.** B1 ran ~2M reads deeper than B2; we found it, but until
-  the batch re-run is done (§4) we cannot say it changed nothing.
+- **Batch depth.** B1 ran ~2M reads deeper than B2. Putting batch in the
+  model cut the list from 116 to 93 genes, so the batch choice matters, and
+  the list is sensitive to it.
 - **B018 and B029** have no cytokine data at all; any cytokine analysis in
   the merged report runs on 91 samples and should say so.
 
@@ -209,7 +199,7 @@ in §3 and §4. One line each: what we chose, one alternative we did not.)*
   size, which the PCoA does not support.
 - Presented both the adjusted and the bare DESeq2 designs side by side —
   alternative: showing only the adjusted one, which hides the cost of
-  adjustment (227 → 116 genes).
+  adjustment (227 → 93 genes).
 - Fixed the random seed (`set.seed(1)`) for all permutation tests —
   alternative: unset, where p-values wobble between renders.
 - Answered the question with **two sub-questions instead of one merged

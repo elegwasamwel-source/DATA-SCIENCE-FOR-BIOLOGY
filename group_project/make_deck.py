@@ -49,7 +49,7 @@ def caption_slide(figure, caption, bullets=None):
 
 # 1 — Title
 add_slide("Do hormonal contraceptives differ in their effect?",
-    [("Study B — the contraceptive comparison (Group B?, Wednesday–Thursday)", 0),
+    [("Study B — the contraceptive comparison (Group B1, Wednesday–Thursday)", 0),
      ("Pair 1: community composition · Pair 2: host genes", 1),
      ("Durban Data Science for Biology, workshop 2", 0)],
     note="First slide for the Friday audience: they have not seen this study.")
@@ -80,18 +80,18 @@ add_slide("What we did",
      ("Raw counts into every test — DESeq2 does its own normalisation (poscounts)", 1),
      ("Composition: Bray-Curtis PCoA + PERMANOVA, adjusted for BV/pH/STI; "
       "dispersion checked; CLR+Euclidean as a second opinion", 0),
-     ("Host genes: DESeq2, ring vs systemic pooled (26 vs 67), adjusted for BV/pH/STI", 0)],
+     ("Host genes: DESeq2, ring vs systemic pooled (26 vs 67), adjusted for BV/pH/STI and sequencing batch", 0)],
     note="Deliverable item 2: what we did, including filters and why.")
 
 # 5 — QC decision slide (the one from check-in W2)
-add_slide("Our QC decision (agreed Wednesday)",
+add_slide("Our QC decision (proposed, for the group to confirm)",
     [("Drop nothing: the smallest library (B006, 5,247 reads) stays, pending checks "
       "that did not flag it", 0),
      ("Filter species at prevalence ≥10/93 samples before any community analysis", 0),
      ("30 species seen in exactly one sample cannot support any comparison", 1),
      ("Filter genes at ≥10 reads in ≥24 samples before DESeq2", 0),
-     ("Batch was cross-tabulated against arm and time point: balanced, no confound found", 0)],
-    note="This is the slide the whole group agreed at W2.")
+     ("Batch: arms are balanced across the two batches, but batch B1 ran ~2M reads deeper, so batch stays in the gene model", 0)],
+    note="Proposed QC rules. The group still has to confirm them at check-in W2.")
 
 # 6 — Figure 1: PCoA
 caption_slide("pcoa-by-arm.png",
@@ -110,13 +110,13 @@ add_slide("Choice we made: the distance",
 # 7 — Figure 2: volcano
 caption_slide("volcano-ring-vs-systemic.png",
     "DESeq2 on raw counts, ring (26) vs systemic methods pooled (67), adjusted for "
-    "BV, pH and STI. 116 of the 13,707 genes tested (of 14,226 in the table) at adjusted p < 0.05 (72 higher in ring, "
-    "44 lower). BPIFA1, a mucosal innate-immunity protein, is ~64-fold higher in "
+    "BV, pH, STI and batch. 93 of the 13,696 genes tested (of 14,226 in the table) at adjusted p < 0.05 (53 higher in ring, "
+    "40 lower). BPIFA1, a mucosal innate-immunity protein, is ~65-fold higher in "
     "the ring. Boxplots below the volcano show the top genes raw, not just claimed.")
 add_slide("Choice we made: adjust or not",
     [("Two routes: test ring vs systemic bare (~ systemic), or adjust for "
-      "BV/pH/STI because nobody was randomised", 0),
-     ("Bare design calls 227 genes; the adjusted one 116 — about half the "
+      "BV/pH/STI/batch because nobody was randomised", 0),
+     ("Bare design calls 227 genes; the adjusted one 93 — more than half the "
       "unadjusted signal was the covariates talking", 0),
      ("We kept the adjusted run and kept the bare one side by side so the cost "
       "of adjustment is visible; STI especially is lopsided (17/26 ring vs 31/67)", 1),
@@ -130,7 +130,7 @@ add_slide("The answer, stated as plainly as the data allow",
      ("Bacterial vaginosis dominates the community picture: R² = 14%, p = 0.001 — "
       "five times the method's share", 0),
      ("The ring does differ from the systemic methods in host gene expression: "
-      "116 genes, led by a large BPIFA1 increase", 0),
+      "93 genes, led by a large BPIFA1 increase", 0),
      ("Whether that gene signal is the method, or BV acting through the host, is "
       "exactly what we have not separated yet", 1)],
     note="Deliverable item 5: the answer, plainly. The last bullet is the honest hinge.")
@@ -141,7 +141,7 @@ add_slide("What we do NOT believe about our own result",
       "across arms may predate any contraceptive effect", 0),
      ("Power: arms of 26–39. We can rule out a LARGE method effect on composition; "
       "a small one could hide inside p = 0.069. Sample counts are on every comparison slide.", 0),
-     ("BPIFA1's 64-fold change rests on 26 ring samples, and DESeq2 flagged 6 "
+     ("BPIFA1's 65-fold change rests on 26 ring samples, and DESeq2 flagged 17 "
       "outlier genes overall — we show the boxplot, but it is one gene", 0),
      ("'The ring touches the tissue' is a story we brought to the data, not one "
       "the data proved — enrichment (Thursday) is what tests it", 0),
